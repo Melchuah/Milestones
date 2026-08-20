@@ -875,10 +875,12 @@
 </table>
 
 <script>
+  const STORAGE_KEY = 'clic_sac_2026_completed_tasks';
   const buttons = document.querySelectorAll('.filter-btn');
   const rows = document.querySelectorAll('#task-body tr');
   const totalTasks = rows.length;
 
+  // Filter tabs
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
       buttons.forEach(b => b.classList.remove('active'));
@@ -894,19 +896,55 @@
     });
   });
 
+  // Calculate and update progress bar
   function updateProgress() {
     const doneCount = document.querySelectorAll('.done-checkbox:checked').length;
     const pct = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
     document.getElementById('progress-fill').style.width = pct + '%';
-    document.getElementById('progress-label').textContent = doneCount + ' of ' + totalTasks + ' tasks completed';
+    document.getElementById('progress-label').textContent = `${doneCount} of ${totalTasks} tasks completed`;
   }
 
+  // Save current checkbox state to localStorage
+  function saveState() {
+    const state = {};
+    rows.forEach(row => {
+      const checkbox = row.querySelector('.done-checkbox');
+      if (checkbox && row.id) {
+        state[row.id] = checkbox.checked;
+      }
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // Load saved state from localStorage on startup
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      const state = JSON.parse(saved);
+
+      rows.forEach(row => {
+        const checkbox = row.querySelector('.done-checkbox');
+        if (checkbox && row.id && state[row.id]) {
+          checkbox.checked = true;
+          row.classList.add('completed');
+        }
+      });
+    } catch (e) {
+      console.error('Failed to load saved task progress:', e);
+    }
+  }
+
+  // Handle user clicks
   function toggleDone(checkbox) {
     const row = checkbox.closest('tr');
     row.classList.toggle('completed', checkbox.checked);
+    saveState();
     updateProgress();
   }
 
+  // Initialize
+  loadState();
   updateProgress();
 </script>
 
